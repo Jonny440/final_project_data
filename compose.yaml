@@ -1,0 +1,20 @@
+services:
+  airflow:
+    build: .
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      PYTHONPATH: /opt/project
+    shm_size: 512mb
+    volumes:
+      - airflow_state:/opt/airflow
+      - ./airflow_dag.py:/opt/airflow/dags/airflow_dag.py:ro
+      - ./src:/opt/project/src:ro
+      - ./data:/opt/project/data
+
+volumes:
+  airflow_state:
