@@ -179,3 +179,16 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# macOS Finder metadata
+.DS_Store
+._*
+
+# Temporary SQLite files
+/data/next.db
+/data/*.db-journal
+/data/*.db-wal
+/data/*.db-shm
+
+# Keep the submitted Airflow run evidence
+!/evidence/scheduled-run.log
