@@ -1,6 +1,6 @@
-# Arbuz dairy products
+# Chacomer gym equipment
 
-Selenium collects the Almaty milk and cream catalog. Pandas saves the raw cards, cleans them, and loads one row per product into SQLite. The first batch appears when the page opens. Arbuz adds more cards when you click "More". [Arbuz catalog](https://arbuz.kz/ru/almaty/catalog/cat/19986-moloko_slivki#/)
+Selenium collects the sports accessories catalog of Chacomer, a Paraguayan store. Pandas saves the raw cards, cleans them, and loads one row per product into SQLite. Prices are in Paraguayan guaraníes (PYG). [Chacomer catalog](https://www.chacomer.com.py/deportes/accesorios.html)
 
 # How to run it
 
@@ -11,7 +11,7 @@ docker compose up --build -d
 docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 ```
 
-Open [Airflow](http://localhost:8080), sign in as `admin` with that password, and open `arbuz_dairy`. If the password file is still being created, wait for Airflow to finish starting. The DAG runs daily at 5 am.
+Open [Airflow](http://localhost:8080), sign in as `admin` with that password, and open `chacomer_gym`. If the password file is still being created, wait for Airflow to finish starting. The DAG runs daily at 5 am.
 To run the scripts yourself, use the project folder and execute the following commands from terminal:
 
 ```sh
@@ -24,23 +24,33 @@ python -m src.loader
 ```
 
 Each script runs from top to bottom. Run these commands while the DAG is idle because both read and write the same files.
+The scraper needs Google Chrome. Inside the Docker image the container uses Chromium.
 
 # Pipeline
 
-- src/scraper.py - extracts the card's information from catalog using selenium and saves it as raw.json
-- src/cleaner.py - reads those cards and cleans them. In the end validates the data and saves it as clean.json in the data folder
+- src/scraper.py - walks the catalog pages with Selenium and saves every card as raw.json. It stops when a page has no new product or has no next page.
+- src/cleaner.py - reads those cards and cleans them. Cards without an online price are dropped. In the end validates the data and saves it as clean.json in the data folder.
 - src/validator.py defines the Pandera checks the cleaner runs, if the validation fails, the task is stopped.
-- src/loader.py defines the table columns in pandas’ `to_sql` call and writes data/output.db. It builds the new snapshot in `data/next.db` and moves it into place after the write succeeds.
-- airflow_dag.py runs the three scripts in order. compose.yaml starts Airflow, mounts the project files and exposes its web interface.
+- src/loader.py defines the table columns in pandas' `to_sql` call and writes data/output.db. It builds the new snapshot in `data/next.db` and moves it into place after the write succeeds.
+- airflow_dag.py runs the three scripts in order. compose.yaml starts Airflow, mounts the project files and exposes its web interface. Dockerfile adds Chromium and the Python packages.
 
-# Verified result
+# Columns
 
-The December 1, 2026 manual Airflow run scraped 256 cards and stored 236 distinct products. All three tasks succeeded on their first attempt. The log also includes the earlier scheduled run.
+| column | meaning |
+| --- | --- |
+| product_id | Chacomer product number |
+| name | product name from the catalog card |
+| brand | brand shown on the card, for example BRAVO or ATHLETIC |
+| category | catalog page title, ACCESORIOS |
+| price_pyg | online price in guaraníes |
+| old_price_pyg | regular price before the discount, empty when there is no discount |
+| discount_percent | discount shown on the card, empty when there is no discount |
+| url | product page |
 
 # Inspect the result
 
 ```sh
-sqlite3 data/output.db '.schema dairy_products'
-sqlite3 data/output.db 'SELECT COUNT(*), COUNT(DISTINCT product_id) FROM dairy_products;'
-sqlite3 data/output.db 'SELECT name, price_kzt, rating FROM dairy_products LIMIT 5;'
+sqlite3 data/output.db '.schema gym_products'
+sqlite3 data/output.db 'SELECT COUNT(*), COUNT(DISTINCT product_id) FROM gym_products;'
+sqlite3 data/output.db 'SELECT name, brand, price_pyg, discount_percent FROM gym_products LIMIT 5;'
 ```

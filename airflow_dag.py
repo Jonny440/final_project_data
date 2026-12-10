@@ -3,7 +3,7 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 with DAG(
-    dag_id="arbuz_dairy",
+    dag_id="chacomer_gym",
     start_date=pd.Timestamp("2025-01-01", tz="UTC"),
     schedule="@daily",
     catchup=False,
